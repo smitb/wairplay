@@ -5,8 +5,19 @@ FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl git nasm pkg-config clang libclang-dev \
-        libva-dev libdrm-dev libpipewire-0.3-dev libspa-0.2-dev file \
+        libva-dev libdrm-dev file meson ninja-build \
     && rm -rf /var/lib/apt/lists/*
+
+# The pipewire/libspa crates need PipeWire >= 1.x headers; 22.04 has 0.3.48.
+# Build a minimal PipeWire only to compile and link against: at runtime the
+# AppImage uses the host's libpipewire-0.3.so.0 (not bundled).
+ARG PIPEWIRE_REF=1.2.8
+RUN git clone --depth 1 --branch ${PIPEWIRE_REF} https://gitlab.freedesktop.org/pipewire/pipewire.git /deps-src/pipewire \
+    && cd /deps-src/pipewire \
+    && meson setup build --prefix=/opt/pipewire --libdir=lib \
+        -Dauto_features=disabled -Dsession-managers=[] -Dexamples=disabled -Dtests=disabled \
+        -Dman=disabled -Ddocs=disabled \
+    && ninja -C build install
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
 ENV PATH=/root/.cargo/bin:$PATH
 
@@ -34,4 +45,5 @@ RUN curl -sSfL -o /usr/local/bin/appimagetool \
         https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
     && chmod +x /usr/local/bin/appimagetool
 ENV APPIMAGE_EXTRACT_AND_RUN=1
-ENV PKG_CONFIG_PATH=/opt/deps/lib/pkgconfig
+ENV PKG_CONFIG_PATH=/opt/deps/lib/pkgconfig:/opt/pipewire/lib/pkgconfig
+ENV LD_LIBRARY_PATH=/opt/pipewire/lib
