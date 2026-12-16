@@ -5,7 +5,7 @@ FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl git nasm pkg-config clang libclang-dev \
-        libva-dev libdrm-dev file meson ninja-build \
+        libva-dev libdrm-dev libdbus-1-dev libglib2.0-dev file meson ninja-build \
     && rm -rf /var/lib/apt/lists/*
 
 # The pipewire/libspa crates need PipeWire >= 1.x headers; 22.04 has 0.3.48.
