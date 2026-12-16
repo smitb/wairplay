@@ -7,5 +7,5 @@ Exec=wairplay
 Icon=wairplay
 Terminal=false
 StartupNotify=false
-Categories=AudioVideo;Network;
+Categories=AudioVideo;Video;
 Keywords=AirPlay;Apple TV;screen;mirror;cast;
