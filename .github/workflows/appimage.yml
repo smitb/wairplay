@@ -1,0 +1,71 @@
+name: AppImage
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: wairplay-appimage-builder
+    steps:
+      - uses: actions/checkout@v4
+
+      # The builder image (Ubuntu 22.04 + static x264/FFmpeg) only rebuilds
+      # when packaging/Dockerfile changes, thanks to the GitHub Actions cache.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: packaging
+          tags: ${{ env.IMAGE }}
+          load: true
+          cache-from: type=gha,scope=appimage-builder
+          cache-to: type=gha,mode=max,scope=appimage-builder
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/cargo-registry
+            ~/cargo-target
+          key: cargo-appimage-${{ hashFiles('Cargo.lock', 'packaging/Dockerfile') }}
+          restore-keys: cargo-appimage-
+
+      - name: Build AppImage
+        run: |
+          mkdir -p ~/cargo-registry ~/cargo-target dist
+          docker run --rm \
+            -v "$PWD":/src -w /src \
+            -v ~/cargo-registry:/root/.cargo/registry \
+            -v ~/cargo-target:/build/target \
+            -e CARGO_TARGET_DIR=/build/target \
+            "$IMAGE" bash -euc "packaging/appimage-inside.sh /src/dist; chown -R $(id -u):$(id -g) /src/dist /root/.cargo/registry /build/target"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wairplay-x86_64.AppImage
+          path: dist/wairplay-x86_64.AppImage
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: appimage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wairplay-x86_64.AppImage
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: wairplay-x86_64.AppImage
+          # Tags like v0.1.0-beta.1 become pre-releases.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true

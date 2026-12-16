@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=wairplay
+GenericName=AirPlay Screen Mirroring
+Comment=Mirror your Wayland desktop to an Apple TV over AirPlay
+Exec=wairplay
+Icon=wairplay
+Terminal=false
+StartupNotify=false
+Categories=AudioVideo;Network;
+Keywords=AirPlay;Apple TV;screen;mirror;cast;
